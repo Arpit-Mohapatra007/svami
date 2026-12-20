@@ -15,6 +15,93 @@ binary (`src/main.rs`). Everything in the ordinary pipeline is offline and
 deterministic — no network calls, no machine-learning model, no free-text
 generation anywhere in the finding/report path.
 
+```mermaid
+flowchart TD
+    FW["Firmware Image"] --> S1
+
+    subgraph S1["Stage 1: Ingest and Catalog"]
+        direction TB
+        I1["unblob extraction"] --> I2["goblin ELF parsing"]
+        I2 --> I3["String scan + init-script parsing"]
+        I3 --> I4["BusyBox applet resolution"]
+        I4 --> I5["Weighted rule scoring"]
+        I5 --> I6["Tiered candidate list: HIGH / MID / LOW"]
+    end
+
+    S1 --> S2
+
+    subgraph S2["Stage 2: Harness"]
+        direction TB
+        H1["capstone disassembly: function boundary recovery"] --> H2["ISF / HPF role tagging"]
+        H2 --> H3["Call Chain Unit: depth-7 call graph"]
+        H3 --> H4["Static + dynamic buffer propagation"]
+        H4 --> H5["DDESS: demand-driven poison-tracked entry state"]
+        H5 --> H6["4-input harness validation"]
+        H6 --> H7["Fuzzable Unicorn snapshot"]
+    end
+
+    S2 --> S3
+
+    subgraph S3["Stage 3: Generate"]
+        direction TB
+        G1["LibAFL custom Unicorn executor"] --> SCHED{"Scheduler mode"}
+        SCHED -->|fixed| G2["Dictionary-biased havoc mutation"]
+        SCHED -->|learned| BANDIT
+
+        subgraph BANDIT["UCB1 Multi-Armed Bandit Scheduler"]
+            direction TB
+            B1["Arms: broad havoc, dict havoc, stacked havoc, grammar-aware edit"]
+            B2["Select arm: argmax( mean_reward_i + c * sqrt(2 ln t / n_i) )"]
+            B3["Run chosen mutation strategy"]
+            B4["Live fused-oracle reward: canary / UAF / double-free / format-string + coverage-diversity"]
+            B1 --> B2 --> B3 --> B4 --> B2
+        end
+
+        G2 --> G3["Coverage-guided execution loop"]
+        BANDIT --> G3
+        G3 --> G4["Flagged executions: crash / hang / resource outlier"]
+    end
+
+    S3 --> S4
+
+    subgraph S4["Stage 4: Observe"]
+        direction TB
+        O1["Signal 1: loop detection"] --> O7
+        O2["Signal 2: resource-use outliers"] --> O7
+        O3["Signal 3: canary memory corruption"] --> O7
+        O4["Signal 4: long-horizon leaks"] --> O7
+        O5["Signal 5: likely-invariant violations"] --> O7
+        O6["Signal 6: cross-layout invariance"] --> O7
+        O7["Surprisal-weighted signal fusion"] --> O8["Confidence-tiered findings"]
+    end
+
+    S4 --> S5
+
+    subgraph S5["Stage 5: Triage"]
+        direction TB
+        T1["Control-flow path grouping"] --> T2{"Ambiguous, or 20+ sites?"}
+        T2 -->|yes| T3["Backward slice + ssdeep fuzzy hash"]
+        T2 -->|no| T4["Clustered findings"]
+        T3 --> T4
+        T4 --> T5["CWE classification + severity"]
+    end
+
+    S5 --> S6
+
+    subgraph S6["Stage 6: Report"]
+        direction TB
+        R1["Template rendering: no LLM"] --> R2["PDF + corpus/ + repro/"]
+    end
+
+    S6 --> OUT["output directory, one per firmware"]
+
+    AFL["AFL++ in QEMU mode: separate baseline, no harness involved"] -. "measured against same seeds/budget" .-> G4
+
+    classDef bandit fill:#ffdd57,stroke:#cc9900,stroke-width:2px,color:#000
+    class BANDIT,B1,B2,B3,B4 bandit
+
+```
+
 ## Stage 1 — Ingest (`crates/ingest`)
 
 Unpacks the firmware image with `unblob`, walks the resulting filesystem
