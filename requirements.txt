@@ -1,0 +1,58 @@
+# SVAMI — dependency manifest.
+#
+# This is a documentation/pinning record, not an install mechanism: nothing
+# in this project runs `pip install -r requirements.txt`. run.sh bootstraps
+# the Rust toolchain and unblob itself (user-level, no sudo); everything
+# below marked "system package, needs sudo" is NOT installed by run.sh and
+# must be present on the machine beforehand.
+#
+# ============================================================================
+# Pip-installable (pip/pipx; run.sh installs this automatically if missing).
+# unblob pulls jefferson and ubireader (ubireader_extract_files/images) in
+# itself as its own transitive dependencies -- they are not pinned
+# separately here, since we never install them ourselves.
+# ============================================================================
+unblob==26.11.26
+
+# ============================================================================
+# Rust toolchain (via rustup, NOT pip — run.sh installs this automatically
+# if `cargo` is missing)
+# ============================================================================
+# rustup -> rustc/cargo, stable channel
+
+# ============================================================================
+# Build-time system packages (needed to compile this workspace's own
+# dependencies — unicorn-engine and capstone both build a vendored C library
+# from source via their own build.rs). NOT installed by run.sh. Needs sudo
+# on most distros (e.g. `apt install build-essential cmake`).
+# ============================================================================
+# gcc (or another C compiler, e.g. clang)
+# cmake
+# curl           (also needed by run.sh itself, to fetch the rustup installer)
+
+# ============================================================================
+# Runtime system packages unblob shells out to for specific archive/firmware
+# formats (from `unblob --show-external-dependencies`). NOT installed by
+# run.sh, and most have no user-level/no-sudo install path. Needs sudo on
+# most distros; `sasquatch`/`sasquatch-v4be` usually have to be built from
+# source, they are not in most distros' default repos at all.
+# ============================================================================
+# 7z
+# debugfs
+# fsck.erofs
+# lz4
+# lziprecover
+# lzop
+# partclone.restore
+# sasquatch
+# sasquatch-v4be
+# simg2img
+# unar
+# zstd
+
+# ============================================================================
+# Separate, optional: only for scripts/baseline/ (the standalone AFL++/QEMU
+# comparison), never required by the core pipeline or run.sh. Needs sudo.
+# ============================================================================
+# arm-linux-gnueabi-gcc    (ARM cross-compiler, for desock.c)
+# AFL++ built with QEMU mode (afl-fuzz, afl-qemu-trace)

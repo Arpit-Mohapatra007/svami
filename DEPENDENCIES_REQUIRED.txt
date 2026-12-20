@@ -1,0 +1,49 @@
+SVAMI — dependencies required, and what each one is for
+=========================================================
+
+Installed automatically by run.sh (no sudo, user-level):
+----------------------------------------------------------
+cargo / rustc      Compiles the pipeline (svami/) and the dashboard (dash/).
+unblob             Stage 1: extracts the firmware image (squashfs/UBI/etc.)
+                   into its component files.
+
+NOT installed by run.sh — needed to even build the project:
+--------------------------------------------------------------
+gcc (or clang)     A C compiler. Two Rust dependencies (unicorn-engine,
+                   capstone) compile a vendored C library from source
+                   during `cargo build`; without a C compiler, the build
+                   fails.
+cmake              Also needed to build unicorn-engine's C library.
+curl               Needed by run.sh itself, to download the rustup
+                   installer the first time (only if cargo is missing).
+
+NOT installed by run.sh — needed by unblob at extraction time:
+-------------------------------------------------------------------
+(unblob shells out to these for specific archive/firmware formats; run
+`unblob --show-external-dependencies` to check what's missing on your
+machine)
+7z, unar                   general archive extraction
+debugfs                    ext2/3/4 filesystem images
+fsck.erofs                 EROFS filesystem images
+lz4, zstd, lzop            compression formats used inside firmware images
+lziprecover                lzip-compressed data
+partclone.restore          partclone disk images
+sasquatch, sasquatch-v4be  SquashFS variants vendors customize (most
+                           common format in router firmware); usually has
+                           to be built from source, not in most distros'
+                           default package repos
+simg2img                   Android sparse images
+
+Separate from the core pipeline — only for scripts/baseline/:
+------------------------------------------------------------------
+arm-linux-gnueabi-gcc   Cross-compiles the desock.c shim used to make
+                        AFL++ able to fuzz a socket daemon at all.
+AFL++ (built with       The actual baseline fuzzer SVAMI is compared
+QEMU mode: afl-fuzz,    against. Needs the QEMU-mode build specifically,
+afl-qemu-trace)         not a plain AFL++ install.
+
+Note: everything in the last two sections needs your system's package
+manager (sudo) to install — this project never uses sudo itself, so these
+must already be on the machine before you run anything here. See
+requirements.txt for the exact pinned version of the one thing we do
+install ourselves (unblob).

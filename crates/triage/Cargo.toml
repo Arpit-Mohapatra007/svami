@@ -1,0 +1,10 @@
+[package]
+name = "triage"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+harness.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ffuzzy.workspace = true

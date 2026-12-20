@@ -1,0 +1,22 @@
+[package]
+name = "svami-dash"
+version = "0.1.0"
+edition = "2021"
+
+# Isolated on purpose: this is NOT a member of ../svami's workspace and has
+# no path dependency on any of its crates. It only reads files the pipeline
+# already writes (run/*.json, output/) and lines the pipeline already prints.
+# If this crate fails to build or panics, the real pipeline is unaffected.
+
+[[bin]]
+name = "svami-dash"
+path = "src/main.rs"
+
+[dependencies]
+ratatui = "=0.29.0"
+crossterm = "=0.28.1"
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
+
+# Standalone: not part of ../ (the pipeline) workspace.
+[workspace]

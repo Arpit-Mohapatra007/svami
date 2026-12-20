@@ -1,0 +1,55 @@
+# SVAMI pipeline workspace. One crate per pipeline stage, enforcing stage
+# boundaries at compile time, plus a thin top-level binary that chains them.
+[workspace]
+resolver = "2"
+members = [
+    "crates/ingest",
+    "crates/harness",
+    "crates/generate",
+    "crates/observe",
+    "crates/triage",
+    "crates/report",
+]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+
+# Dependency versions are declared once here and pinned exactly, so every
+# machine resolves the identical versions. Cargo.lock is committed too.
+[workspace.dependencies]
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
+goblin = "=0.10.7"
+walkdir = "=2.5.1"
+capstone = "=0.14.0"
+unicorn-engine = "=2.1.5"
+sha2 = "=0.11.3"
+libafl = "=0.16.1"
+libafl_bolts = "=0.16.1"
+ffuzzy = "=0.3.16"
+# Stage crates are wired in here as each is integrated into the driver.
+ingest = { path = "crates/ingest" }
+harness = { path = "crates/harness" }
+generate = { path = "crates/generate" }
+observe = { path = "crates/observe" }
+triage = { path = "crates/triage" }
+report = { path = "crates/report" }
+
+[package]
+name = "svami"
+edition.workspace = true
+version.workspace = true
+
+[[bin]]
+name = "svami"
+path = "src/main.rs"
+
+# The driver depends on each stage crate as that stage is wired in.
+[dependencies]
+ingest.workspace = true
+harness.workspace = true
+generate.workspace = true
+observe.workspace = true
+triage.workspace = true
+report.workspace = true

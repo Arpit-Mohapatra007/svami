@@ -1,0 +1,12 @@
+[package]
+name = "harness"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+goblin.workspace = true
+capstone.workspace = true
+unicorn-engine.workspace = true
+sha2.workspace = true
+serde.workspace = true
+serde_json.workspace = true
